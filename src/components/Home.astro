@@ -5,10 +5,40 @@ import Hero from "./Hero.astro";
 import FeaturedProject from "./FeaturedProject.astro";
 import Footer from "./Footer.astro";
 import Helix from "./Helix.astro";
+import Lightfall from "./Lightfall/Lightfall.jsx";
 ---
 
-{/* The helix spans this element's height, behind the content. */}
+{/* The helix spans this element's height, behind the content. Lightfall sits
+    under it, over the first screen only: white streaks falling down
+    the helix's axis that fade out before the posts. It comes first in the DOM
+    so the helix (same z-0) paints on top of it. */}
 <div class="relative min-h-screen bg-dommy-black font-mono text-[15px] leading-[1.65] text-[var(--text)]">
+  <div
+    aria-hidden="true"
+    class="lightfall-hero pointer-events-none absolute inset-x-0 top-0 z-0 h-[100svh] min-h-[560px]"
+  >
+    <Lightfall
+      client:only="react"
+      colors={["#ffffff"]}
+      backgroundColor="#94a3b8"
+      speed={0.25}
+      streakCount={3}
+      streakWidth={0.7}
+      streakLength={1.1}
+      twinkle={0.4}
+      glow={0.8}
+      backgroundGlow={0.12}
+      headGlow={0.5}
+      depth={0.7}
+      bloom={0.4}
+      opacity={0.55}
+      fade={0.25}
+      mixBlendMode="screen"
+      mouseInteraction
+      holdToWarp
+      intro
+    />
+  </div>
   <Helix />
   <div class="relative z-10">
     <Header />
@@ -20,3 +50,12 @@ import Helix from "./Helix.astro";
     <Footer />
   </div>
 </div>
+
+<style>
+  /* Fade the falling light out toward the bottom of the first screen so it
+     hands off to the helix alone further down. */
+  .lightfall-hero {
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 55%, transparent 100%);
+  }
+</style>

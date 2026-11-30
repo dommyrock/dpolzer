@@ -253,12 +253,12 @@ hr {
 		font-size: 18px;
 	}
 	/* On phones the base `max-width: calc(100% - 2em)` stacked a second gutter on
-	   top of each page's own container padding. Let <main> fill the screen and
-	   keep a single 1em gutter left and right. */
+	   top of each page's own container padding. Let <main> fill the screen with
+	   just a 2px gutter left and right, matching the page containers. */
 	main {
 		width: 100%;
 		max-width: 100%;
-		padding: 1.5em 1em;
+		padding: 1.5em 2px;
 	}
 	/* The desktop scale (h1 = 3.052em) blows titles up on a phone. Tailwind runs
 	   with important:true, so anything carrying a text-* utility keeps its own

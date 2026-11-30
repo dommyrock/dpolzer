@@ -22,7 +22,7 @@ const posts = (await getCollection("blog")).sort(
     <Header />
     <section class="helix-host relative overflow-hidden border-b border-[var(--border-soft)]">
       <HelixBand seed="/blog" />
-      <div class="relative mx-auto w-[880px] max-w-[calc(100%-2.5rem)] pb-10 pt-14 sm:pb-12 sm:pt-20">
+      <div class="relative mx-auto w-[880px] max-w-[calc(100%-4px)] sm:max-w-[calc(100%-2.5rem)] pb-10 pt-14 sm:pb-12 sm:pt-20">
         <div class="mb-4 flex gap-4 font-mono text-xs uppercase tracking-[0.12em] text-[var(--text-muted)]">
           <span class="normal-case tracking-normal text-[var(--teal)]">~/blog</span>
           <span>{posts.length} posts</span>
@@ -33,7 +33,7 @@ const posts = (await getCollection("blog")).sort(
       </div>
     </section>
     <main class="m-0 w-full max-w-none px-0 pb-12 pt-10 sm:pt-12">
-      <div class="log mx-auto w-[880px] max-w-[calc(100%-2.5rem)]">
+      <div class="log mx-auto w-[880px] max-w-[calc(100%-4px)] sm:max-w-[calc(100%-2.5rem)]">
         {
           posts.map((post) => (
             <a class="log-row" href={`/blog/${post.id}/`}>
