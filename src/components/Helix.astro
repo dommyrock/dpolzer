@@ -60,6 +60,7 @@
     let pageH = 0;
     let rootTop = 0;
     let fov = 800;
+    let radius = 190; // on-screen helix radius, px
     let dots: Dot[] = [];
     let specks: Speck[] = [];
 
@@ -106,8 +107,9 @@
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       const r = root.getBoundingClientRect();
       rootTop = r.top + window.scrollY;
-      // screen radius grows with the viewport, 70 to 190 px
-      fov = (Math.min(Math.max(vw * 0.14, 70), 190) * Z_OFFSET) / RW;
+      // screen radius grows with the viewport, 90 to 270 px
+      radius = Math.min(Math.max(vw * 0.2, 90), 270);
+      fov = (radius * Z_OFFSET) / RW;
       if (Math.abs(r.height - pageH) > 40 || dots.length === 0) {
         pageH = r.height;
         build();
@@ -180,6 +182,7 @@
     };
 
     let angle = 0;
+    let time = 0; // drives the axis sway and the radius pulse
     let last = performance.now();
 
     const frame = (now: number) => {
@@ -187,6 +190,7 @@
       last = now;
       const offset = rootTop - window.scrollY; // page y -> viewport y
       const cx = vw / 2;
+      const swayAmp = radius * 0.45;
       const cos = Math.cos(angle);
       const sin = Math.sin(angle);
       ctx.clearRect(0, 0, vw, vh);
@@ -216,7 +220,12 @@
         const rx = p.x * cos - p.z * sin;
         const rz = p.x * sin + p.z * cos;
         const zc = rz + Z_OFFSET;
-        p.sx = cx + rx * (fov / zc);
+        // The axis meanders: two sine waves travelling down the page push the
+        // centre line sideways, and a third swells and pinches the radius.
+        const sway =
+          swayAmp * (Math.sin(p.y * 0.0021 + time * 0.6) + 0.5 * Math.sin(p.y * 0.0053 - time * 0.9));
+        const breathe = 1 + 0.22 * Math.sin(p.y * 0.004 - time * 1.1);
+        p.sx = cx + sway + rx * breathe * (fov / zc);
         p.depth = 1 - clamp01(zc / DEPTH_DEN);
 
         // push away from the cursor with a slight tangential swirl
@@ -277,7 +286,10 @@
       }
 
       drawUnderline(dt, now);
-      if (!reducedMotion) angle += ROT_SPEED * dt;
+      if (!reducedMotion) {
+        angle += ROT_SPEED * dt;
+        time += dt;
+      }
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
