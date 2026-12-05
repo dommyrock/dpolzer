@@ -20,8 +20,8 @@
       <span class="hero-dot inline-block h-2 w-2 shrink-0 rounded-full"></span>
       Distributed Systems Engineer @ Exein
     </p>
-    <p class="m-0 max-w-[680px] font-mono text-sm text-[#8f9caa] sm:text-[15px]">
-      10+ years building distributed systems — Rust, .NET and applied AI.
+    <p class="hero-tagline m-0 max-w-[680px] font-mono text-sm text-[#8f9caa] sm:text-[15px]">
+      10+ years building distributed systems — Rust - C# - applied AI
     </p>
     <a
       href="#posts"
@@ -60,6 +60,42 @@
     outline: 1px dashed rgba(74, 222, 128, 0.6);
     outline-offset: 6px;
   }
+  /* Broken-lamp flicker: a double flash of white (~90ms each, 200ms apart)
+     once every 3.5s cycle, dim the rest of the time. */
+  .hero-tagline {
+    animation: hero-flicker 3.5s linear infinite;
+  }
+  @keyframes hero-flicker {
+    0%,
+    100% {
+      color: #8f9caa;
+      text-shadow: none;
+    }
+    0.3%,
+    2.3% {
+      color: #ffffff;
+      text-shadow:
+        0 0 6px rgba(255, 255, 255, 0.9),
+        0 0 18px rgba(255, 255, 255, 0.55);
+    }
+    2.6%,
+    8% {
+      color: #8f9caa;
+      text-shadow: none;
+    }
+    8.3%,
+    10.6% {
+      color: #ffffff;
+      text-shadow:
+        0 0 6px rgba(255, 255, 255, 0.9),
+        0 0 18px rgba(255, 255, 255, 0.55);
+    }
+    10.9%,
+    99.9% {
+      color: #8f9caa;
+      text-shadow: none;
+    }
+  }
   @keyframes hero-pulse {
     0%,
     100% {
@@ -83,7 +119,8 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .hero-dot,
-    .hero-cursor {
+    .hero-cursor,
+    .hero-tagline {
       animation: none;
     }
   }
