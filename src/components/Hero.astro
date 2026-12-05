@@ -60,40 +60,29 @@
     outline: 1px dashed rgba(74, 222, 128, 0.6);
     outline-offset: 6px;
   }
-  /* Broken-lamp flicker: a double flash of white (~90ms each, 200ms apart)
-     once every 3.5s cycle, dim the rest of the time. */
-  .hero-tagline {
-    animation: hero-flicker 3.5s linear infinite;
+  /* Broken-lamp flicker: the script below adds .is-flashing at a random one
+     of three intervals; the one-shot animation holds white for 300ms, goes
+     dark for 200ms, then holds white for 300ms again. */
+  .hero-tagline.is-flashing {
+    animation: hero-flicker 850ms linear 1;
   }
+  /* 850ms: white 10–310ms, dark 320–520ms, white 530–830ms */
   @keyframes hero-flicker {
     0%,
+    37.6%,
+    61.2%,
     100% {
       color: #8f9caa;
       text-shadow: none;
     }
-    0.3%,
-    2.3% {
+    1.2%,
+    36.5%,
+    62.4%,
+    97.6% {
       color: #ffffff;
       text-shadow:
         0 0 6px rgba(255, 255, 255, 0.9),
         0 0 18px rgba(255, 255, 255, 0.55);
-    }
-    2.6%,
-    8% {
-      color: #8f9caa;
-      text-shadow: none;
-    }
-    8.3%,
-    10.6% {
-      color: #ffffff;
-      text-shadow:
-        0 0 6px rgba(255, 255, 255, 0.9),
-        0 0 18px rgba(255, 255, 255, 0.55);
-    }
-    10.9%,
-    99.9% {
-      color: #8f9caa;
-      text-shadow: none;
     }
   }
   @keyframes hero-pulse {
@@ -119,9 +108,29 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .hero-dot,
-    .hero-cursor,
-    .hero-tagline {
+    .hero-cursor {
       animation: none;
     }
   }
 </style>
+
+<script>
+  // Fire the double flash after a random pick of 3s, 4.5s or 6s, then again.
+  const INTERVALS = [3000, 4500, 6000];
+  const FLASH_MS = 850;
+  const tagline = document.querySelector<HTMLElement>(".hero-tagline");
+  const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (tagline && !reduced) {
+    const schedule = () => {
+      const wait = INTERVALS[Math.floor(Math.random() * INTERVALS.length)];
+      setTimeout(() => {
+        tagline.classList.add("is-flashing");
+        setTimeout(() => {
+          tagline.classList.remove("is-flashing");
+          schedule();
+        }, FLASH_MS);
+      }, wait);
+    };
+    schedule();
+  }
+</script>
