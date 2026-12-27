@@ -1,0 +1,41 @@
+---
+// Butterfly chart: missed infections (left) and false alarms (right) per model, same scale both ways.
+interface Props { title: string; rows: { name: string; sub: string; fn: number; fp: number; mark?: string }[]; caption?: string }
+const { title, rows, caption } = Astro.props;
+const max = Math.max(...rows.flatMap((r) => [r.fn, r.fp]));
+---
+
+<figure class="lab-err">
+  <div class="lab-err-title">{title}</div>
+  <div class="lab-err-head"><span /><span class="l">◀ missed infections</span><span>false alarms ▶</span></div>
+  {
+    rows.map((r) => (
+      <div class="lab-err-row">
+        <span class="lab-err-name">{r.name}{r.mark && <b class="tag tag-accent">{r.mark}</b>}<small>{r.sub}</small></span>
+        <span class="side l"><em>{r.fn}</em><i style={`width:${(r.fn / max) * 78}%;background:#d97706`} /></span>
+        <span class="side"><i style={`width:${(r.fp / max) * 78}%;background:#3b82f6`} /><em>{r.fp}</em></span>
+      </div>
+    ))
+  }
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<style>
+  .lab-err { margin: 1.6em 0 2em; padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); }
+  .lab-err-title { font-family: var(--font-display); font-weight: 600; color: var(--text-strong); line-height: 1.4; margin-bottom: 0.6rem; }
+  .lab-err-head, .lab-err-row { display: grid; grid-template-columns: 13rem 1fr 1fr; gap: 0 2px; align-items: center; }
+  .lab-err-head { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.3rem; }
+  .lab-err-head span { padding: 0 0.3rem; }
+  .lab-err-head .l { text-align: right; }
+  .lab-err-row { padding: 0.35rem 0; }
+  .lab-err-name { font-size: 0.88rem; line-height: 1.35; color: var(--text-strong); }
+  .lab-err-name small { display: block; font-size: 0.76rem; color: var(--text-muted); }
+  .lab-err-name .tag { margin-left: 0.5rem; font-weight: 400; font-size: 11px; }
+  .side { display: flex; align-items: center; gap: 6px; }
+  .side.l { justify-content: flex-end; }
+  .side i { height: 14px; min-width: 2px; border-radius: 0 4px 4px 0; }
+  .side.l i { border-radius: 4px 0 0 4px; }
+  .side em { font-style: normal; font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-strong); }
+  .lab-err figcaption { margin-top: 0.7rem; font-size: 0.82rem; line-height: 1.5; color: var(--text-muted); }
+  @media (max-width: 600px) { .lab-err-head, .lab-err-row { grid-template-columns: 1fr 1fr; } .lab-err-head > span:first-child { display: none; } .lab-err-name { grid-column: 1 / -1; } }
+</style>
