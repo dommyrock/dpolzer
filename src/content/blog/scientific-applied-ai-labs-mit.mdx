@@ -2,6 +2,7 @@
 title: 'Scientific & Applied AI: model-building labs with MIT'
 description: 'The learning path behind my malaria-detection CNN: from exploratory data analysis and statistics through clustering, classical ML and neural networks to a custom model, with the notebooks, code and lessons from each step.'
 pubDate: 'Jun 15 2026'
+updatedDate: 'Dec 28 2026'
 heroImage: '/mit-labs-hero.webp'
 ---
 
@@ -11,6 +12,7 @@ import LabBars from '../../components/LabBars.astro';
 import LabOverfit from '../../components/LabOverfit.astro';
 import LabErrors from '../../components/LabErrors.astro';
 import LabArch from '../../components/LabArch.astro';
+import LabNow from '../../components/LabNow.astro';
 
 The top row above shows red blood cells carrying a malaria parasite. The bottom row shows healthy ones. My capstone in the [MIT Professional Education Applied AI & Data Science program](/blog/mit-applied-ai-certificate/), run with Great Learning, was a small neural network that tells them apart, and it gets about 97 out of 100 right.
 
@@ -357,3 +359,37 @@ Each habit began in one lab and paid off in the capstone:
 | Start small, add only what helps | Hospital stay, house numbers | A 4 MB model beat one 14 times its size |
 
 The libraries will change. The order of questions won't: what is in the data, what would fool me, what does each mistake cost, and is the simple version already good enough?
+
+## 2026 state: where I would start today
+
+The habits above hold up, but some of the models don't. VGG16 is from 2014 and BERT from 2018. This is what I would reach for at the end of December 2026, with one sentence each on what the improvement is based on. I haven't run these on the malaria data yet. Dates, sizes and licences come from each project's own pages, and ⚠ marks a licence to read before you build on it.
+
+<LabNow groups={[
+  { job: 'Transfer learning for images', was: 'VGG16', items: [
+    { name: 'DINOv3 ViT-S/16', href: 'https://github.com/facebookresearch/dinov3', when: 'Aug 2025', size: '21M params', licence: 'custom licence, access on request', warn: true, how: 'It learns from unlabelled images by matching its own predictions across views, and a step called Gram anchoring keeps its fine detail sharp through long training.', use: 'a frozen feature extractor with a small classifier on top. DINOv2 is the Apache 2.0 fallback.' },
+    { name: 'RedDino-small', href: 'https://github.com/Snarci/RedDino', when: 'Aug 2025', size: '22M params', licence: 'CC BY 4.0 (the large version is non-commercial)', how: 'It is DINOv2 retrained on 1.25 million red-blood-cell images, so its features start out in the right domain.', use: 'my first follow-up experiment on malaria cells. Its paper reports no malaria benchmark.' },
+  ]},
+  { job: 'Finding objects in a whole image', was: 'not covered', items: [
+    { name: 'RF-DETR', href: 'https://github.com/roboflow/rf-detr', when: 'active 2026', size: 'from 30.5M params', licence: 'Apache 2.0 for Nano to Large', how: 'It puts a transformer detector on a pretrained DINOv2 backbone, and an automated architecture search picked the sizes.', use: 'locating every cell in a full microscope field instead of classifying one crop.' },
+    { name: 'YOLO26n', href: 'https://docs.ultralytics.com/models/yolo26/', when: 'Jan 2026', size: '2.4M params', licence: 'AGPL-3.0 or paid', warn: true, how: 'It simplifies the box-prediction head and removes the separate step that filtered duplicate boxes, which makes it faster on a CPU.', use: 'real-time detection on small devices.' },
+    { name: 'SAM 3.1', href: 'https://github.com/facebookresearch/sam3', when: 'Mar 2026', size: '848M params', licence: 'custom licence', warn: true, how: 'You describe a thing in a few words or show one example, and it outlines every instance of it.', use: 'labelling a new dataset quickly, then training something small on the result.' },
+  ]},
+  { job: 'Running on a phone', was: 'not covered', items: [
+    { name: 'MobileNetV4-small', href: 'https://arxiv.org/abs/2404.10518', when: 'Apr 2024', size: '3.8M params', licence: 'Apache 2.0 (timm weights)', how: 'One flexible building block covers several older mobile designs, and a search tuned it for real phone chips.', use: 'the direct small replacement for VGG16.' },
+    { name: 'MediaPipe Tasks', href: 'https://developers.google.com/edge/mediapipe/solutions', when: 'v1.5.0, Dec 2026', licence: 'Apache 2.0', how: 'It wraps small models, such as EfficientDet-Lite0 for object detection, in ready-made mobile and web pipelines.', use: 'a working on-device demo in an afternoon. Its training tool, Model Maker, has had no release since April 2024, so train elsewhere.' },
+    { name: 'LiteRT', href: 'https://developers.google.com/edge/litert', when: 'active 2026', licence: 'Apache 2.0', how: 'The successor to TensorFlow Lite converts PyTorch, TensorFlow and JAX models into one compressed on-device format.', use: 'shipping a model you trained yourself, like the 4 MB malaria CNN.' },
+  ]},
+  { job: 'Supervised fine-tuning (SFT)', was: 'BERT, fully retrained', items: [
+    { name: 'LoRA on every linear layer', href: 'https://thinkingmachines.ai/blog/lora/', when: 'guidance from Sep 2025', licence: 'open method', how: 'You train small add-on matrices and leave the model frozen; covering all layers, with about 10 times the usual learning rate, matched full fine-tuning on small and medium datasets.', use: 'the default for SFT. QLoRA does the same on a 4-bit model, to fit a single small GPU.' },
+    { name: 'GRPO', href: 'https://huggingface.co/docs/trl/main/en/grpo_trainer', when: 'standard in TRL', licence: 'Apache 2.0 (TRL)', how: 'The model writes several answers, a scoring function you supply rates them, and training favours the better ones.', use: 'a second step after SFT, when code can check whether an answer is right. With preference pairs, use DPO.' },
+    { name: 'Qwen3.5-0.8B and Gemma 4 E2B', href: 'https://huggingface.co/Qwen/Qwen3.5-0.8B', when: '2026', size: '0.8B and about 2B', licence: 'Apache 2.0', how: 'Both are small open models, and even the 0.8B Qwen has image understanding built in.', use: 'base models you can fine-tune on modest hardware.' },
+    { name: 'ModernBERT', href: 'https://huggingface.co/answerdotai/ModernBERT-base', when: 'Dec 2024', size: '149M params', licence: 'Apache 2.0', how: 'Rotary position encoding, a mix of local and global attention, and no wasted padding let it read 8,192 tokens where BERT stops at 512.', use: 'the news-classification lab, redone.' },
+  ]},
+  { job: 'Sequences and small recurrent models', was: 'ARIMA, audio features', items: [
+    { name: 'Chronos-3', href: 'https://github.com/amazon-science/chronos-forecasting', when: 'Dec 2026', size: 'from 25M params', licence: 'Apache 2.0', how: 'It is pretrained on many time series, so it forecasts a new one without training, and it can take related series or a text description of coming events into account.', use: 'the baseline to beat before fitting ARIMA by hand.' },
+    { name: 'TiRex-2', href: 'https://huggingface.co/NX-AI/TiRex-2', when: 'mid 2026', size: '38.4M params', licence: 'Apache 2.0', how: 'It keeps a running memory instead of rereading the whole history, which is the old RNN idea with modern training.', use: 'streaming sensor data, the niche where recurrent models still make sense.' },
+    { name: 'microWakeWord', href: 'https://github.com/OHF-Voice/micro-wake-word', when: 'active 2026', licence: 'Apache 2.0', how: 'It turns sound into 40 features every 10 ms, much like the spoken-digit lab, and runs a tiny streaming convolutional network on them.', use: 'custom wake words on low-power chips. It does a job small RNNs used to do.' },
+  ]},
+]} />
+
+For the malaria model, the next experiment is clear: freeze RedDino or DINOv3, train a small classifier on top, and compare it with my 4 MB CNN **on slides from another lab**. That last part matters most. An [August 2026 audit of 15 pretrained models](https://arxiv.org/abs/2608.25148) on white blood cells found near-perfect scores on familiar data, then drops of 34–72% on data from elsewhere. Better base models don't remove the need for an honest test set.

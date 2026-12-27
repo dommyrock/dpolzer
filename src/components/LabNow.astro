@@ -1,0 +1,40 @@
+---
+// Short cards for current models, grouped by job: what changed, when to use it, and the licence.
+interface Item { name: string; href: string; when: string; size?: string; licence: string; warn?: boolean; how: string; use: string }
+interface Props { groups: { job: string; was: string; items: Item[] }[] }
+const { groups } = Astro.props;
+---
+
+<div class="lab-now">
+  {
+    groups.map((g) => (
+      <section>
+        <header><strong>{g.job}</strong><span>in the labs: {g.was}</span></header>
+        {g.items.map((m) => (
+          <div class="lab-now-item">
+            <a href={m.href} target="_blank" rel="noopener noreferrer">{m.name}</a>
+            <span class="lab-now-meta">{[m.when, m.size].filter(Boolean).join(" · ")} · <em class:list={[m.warn && "warn"]}>{m.warn && "⚠ "}{m.licence}</em></span>
+            <p>{m.how}</p>
+            <p class="use"><b>Use it for:</b> {m.use}</p>
+          </div>
+        ))}
+      </section>
+    ))
+  }
+</div>
+
+<style>
+  .lab-now { margin: 1.6em 0 2em; display: grid; gap: 1rem; }
+  .lab-now section { border: 1px solid var(--border); border-radius: 4px; background: var(--surface); }
+  .lab-now header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 0 1rem; padding: 0.6rem 1.1rem; border-bottom: 1px solid var(--border); }
+  .lab-now header strong { font-family: var(--font-display); font-size: 1.05rem; }
+  .lab-now header span { font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-muted); }
+  .lab-now-item { padding: 0.8rem 1.1rem; border-bottom: 1px solid var(--border-soft); font-size: 0.92rem; line-height: 1.55; }
+  .lab-now-item:last-child { border-bottom: 0; }
+  .lab-now-item > a { font-weight: 700; margin-right: 0.7rem; }
+  .lab-now-meta { font-family: var(--font-mono); font-size: 0.74rem; color: var(--text-muted); }
+  .lab-now-meta em { font-style: normal; }
+  .lab-now-meta em.warn { color: #e5a13a; }
+  :global(.prose) .lab-now p { margin: 0.25rem 0 0; }
+  :global(.prose) .lab-now p.use { color: var(--text-muted); font-size: 0.86rem; }
+</style>
