@@ -1,0 +1,359 @@
+---
+title: 'Scientific & Applied AI: model-building labs with MIT'
+description: 'The learning path behind my malaria-detection CNN: from exploratory data analysis and statistics through clustering, classical ML and neural networks to a custom model, with the notebooks, code and lessons from each step.'
+pubDate: 'Jun 15 2026'
+heroImage: '/mit-labs-hero.webp'
+---
+
+import LabRoadmap from '../../components/LabRoadmap.astro';
+import LabNotebooks from '../../components/LabNotebooks.astro';
+import LabBars from '../../components/LabBars.astro';
+import LabOverfit from '../../components/LabOverfit.astro';
+import LabErrors from '../../components/LabErrors.astro';
+import LabArch from '../../components/LabArch.astro';
+
+The top row above shows red blood cells carrying a malaria parasite. The bottom row shows healthy ones. My capstone in the [MIT Professional Education Applied AI & Data Science program](/blog/mit-applied-ai-certificate/), run with Great Learning, was a small neural network that tells them apart, and it gets about 97 out of 100 right.
+
+The network itself is about fifteen lines of Keras. Most of the work was knowing what to check before, during and after training it, and that came from the labs that led up to it. This post walks through them in order: the question each one asked, the tools, the key code, and what I still use.
+
+<LabRoadmap stages={[
+  { href: '#1-look-before-you-model', name: 'Exploratory data analysis', tools: 'pandas · seaborn · matplotlib', carry: 'Know what the data hides before you compute anything on it.' },
+  { href: '#2-is-the-difference-real', name: 'Statistics', tools: 'scipy.stats · statsmodels', carry: 'Separate a real effect from sampling noise.' },
+  { href: '#3-finding-structure-without-labels', name: 'Unsupervised learning', tools: 'scikit-learn · networkx', carry: 'How you represent the data decides what a model can see.' },
+  { href: '#4-predicting-and-measuring-it-honestly', name: 'Supervised learning', tools: 'scikit-learn · statsmodels · SHAP', carry: 'Pick the metric from the cost of each mistake.' },
+  { href: '#5-trees-time-and-taste', name: 'Ensembles, forecasting, recommenders', tools: 'XGBoost · ARIMA · Surprise', carry: 'Diagnose bias or variance first, then choose a fix.' },
+  { href: '#6-neural-networks-from-dense-to-convolutional', name: 'Neural networks', tools: 'TensorFlow · Keras', carry: 'The right structure beats more parameters.' },
+  { href: '#7-sound-text-and-generative-models', name: 'Audio, text, generative AI', tools: 'librosa · Transformers · ChromaDB', carry: 'Reuse a pretrained body and train a small head.' },
+  { href: '#8-the-capstone-finding-malaria-in-a-blood-cell', name: 'Capstone: malaria CNN', tools: 'Keras · VGG16 · scikit-learn', carry: 'Everything above, on one medical question.' },
+]} />
+
+Every section links to its full notebooks. **My project** marks my own graded work. **Course lab** marks a case study supplied by the program that I worked through, so its results belong to the course material.
+
+## 1. Look before you model
+
+**The question:** what is in this table, and what is it not telling me?
+
+My first project analysed 1,898 orders from FoodHub, a New York food-delivery app. pandas reported no missing values. But 736 of the ratings were the text `"Not given"`, so more than a third of the orders had no rating at all. Any average rating describes only the orders someone chose to rate.
+
+The other lasting habit was splitting before averaging. Median delivery took 28 minutes on weekdays and 22 at weekends, and one overall figure would have hidden that. Business rules became small functions applied to a column. Here is the company's commission:
+
+```python
+def compute_rev(x):
+    if x > 20:
+        return x*0.25
+    elif x > 5:
+        return x*0.15
+    else:
+        return x*0
+
+revenue = df['cost_of_the_order'].apply(compute_rev).sum()
+```
+
+The Uber lab made the same point at a larger scale. Fewer people ride on holidays overall, but in Queens pickups go up.
+
+**Theory it needed:** distributions and skew, median versus mean, correlation, split-apply-combine.
+
+<LabNotebooks items={[
+  { id: '1ep-lrbcIzcWW_LzCPimyPJAED7_wh7Xv', title: 'FoodHub order analysis', own: true },
+  { id: '1bbcucePQirlwmvJIJPgiXqWE-ZELcAJ7', title: 'Uber demand in New York' },
+  { id: '1It7Z6LVin2aOytj8IRbkWoWKs29Bq4n0', title: 'Data visualization with Python' },
+]} />
+
+## 2. Is the difference real?
+
+**The question:** could this result be luck?
+
+The lab that stayed with me used a real breast-cancer screening trial. Of 31,000 women offered mammograms, 39 died of breast cancer. In a control group of the same size, 63 did. If screening made no difference, how surprising would 39 be?
+
+```python
+result = binomtest(k=39, n=31000, p=0.002, alternative='less')
+```
+
+The answer is p = 0.0012, so a result that low would turn up by chance about once in 800 tries. A second lab reached the opposite verdict on delivery times: a slightly higher average gave p = 0.0985, which isn't enough evidence to claim anything changed.
+
+That way of thinking matters for models too. A test score is a sample. When two models differ by one point on one test set, the first question is whether the gap would survive another draw.
+
+**Theory it needed:** random variables, the normal and binomial distributions, the Central Limit Theorem, confidence intervals, p-values.
+
+<LabNotebooks items={[
+  { id: '1ne5BZ3B4eJz51epxms5V2IS0heSTXPlG', title: 'Inferential statistics' },
+  { id: '1FvQA514Ni6PVU-X5he7jIS0fvLLGS6SD', title: 'Hypothesis testing' },
+  { id: '1Vz9uXfkP-m-GwhQybmQiu1PkvTuF5OQS', title: 'The mammography screening trial' },
+]} />
+
+## 3. Finding structure without labels
+
+**The question:** if nobody tells the algorithm what to look for, can it still find something true?
+
+This was my favourite lab. Take 305,100 letters of bacterial DNA, cut them into 1,017 fragments, and count the "words" in each one. Try words of one, two, three and four letters, then squash the counts down to two dimensions with PCA:
+
+```python
+pca = PCA(n_components = 2)
+
+for i in range(1, 5):
+    pca.fit(normFreqTables[i])
+    pComponents = pca.transform(normFreqTables[i])
+```
+
+<figure>
+  <img src="/mit-labs/genome-pca.webp" width="845" height="855" loading="lazy" alt="Four scatter plots of DNA fragments after PCA. One, two and four letter words show no clear star shape; three letter words form six clusters around a centre." />
+  <figcaption>Each dot is a DNA fragment. Only three-letter words form six arms around a centre. Output of the course lab.</figcaption>
+</figure>
+
+Only three-letter words produce a clear star. DNA encodes proteins in groups of three letters, and the six arms fit three reading positions times two strand directions. No biology went into the algorithm, but the pattern only appeared once the data was described in the right units. **Representation decides what a model can see.** A convolutional network takes that one step further and learns the representation itself.
+
+The other labs in this block were about doubt. Clustering 167 countries with K-Means gave groups of 107, 51 and 9. K-Medoids, on the same data, gave 75, 58 and 34. Each algorithm assumes a different cluster shape, so a cluster is a hypothesis to test, not a finding. A network-analysis lab tracked a drug ring through 11 phases of wiretaps and showed its leader losing his central position as police seized shipments.
+
+**Theory it needed:** scaling, eigenvectors and variance, distance measures, t-SNE, silhouette scores, graph centrality.
+
+<LabNotebooks items={[
+  { id: '1A93fsZPgqs1sxhCfuI9mO1fWWHRiL3AF', title: 'Finding the genetic code with PCA and K-Means' },
+  { id: '1EzU0cSEhErix9O7k3QObP8YtW9u_X7pZ', title: 'PCA and t-SNE case study' },
+  { id: '1kshm_jM7zu0gCO3kT5psZNRiCIBo2Tfp', title: 'Clustering 167 countries, five ways' },
+  { id: '1TSAhWtD77qcv7lr_9v03Pq8pYPCaRaUB', title: 'CAVIAR: a criminal network over time' },
+]} />
+
+## 4. Predicting, and measuring it honestly
+
+**The question:** how do I know the model works, and works for the right reason?
+
+In a loan dataset where only 3.33% of people default, a model that says "nobody ever defaults" is wrong just 3.33% of the time. The best classifier in the lab reached 2.71%, which sounds good until you see that it still missed 231 of the 333 defaulters. **On rare events, accuracy says almost nothing.**
+
+The employee-attrition lab showed the fix. A classifier outputs a probability, and 0.5 is only the default place to cut it:
+
+```python
+optimal_threshold1 = .35
+y_pred_test = lg.predict_proba(x_test)
+metrics_score(y_test, y_pred_test[:, 1] > optimal_threshold1)
+```
+
+Moving the threshold from 0.5 to 0.35 raised the share of leavers caught from 46% to 63%, while accuracy slipped only from 0.89 to 0.88. The model didn't change, only the decision did. In medicine, where a missed case costs far more than a second look, that is the setting to argue about.
+
+One bug from this block is worth remembering. In the lab classifying stars, galaxies and quasars, the scaler is fitted a second time on the test data:
+
+```python
+X_train_std = scaler.fit_transform(X_train)
+X_test_std = scaler.fit_transform(X_test)   # should be scaler.transform(X_test)
+```
+
+Train and test are now on different scales, and the same decision tree drops from 0.99 to 0.93 accuracy. Nothing crashes. Preprocessing learned on training data has to be reused unchanged everywhere else.
+
+My own project here predicted Boston house prices with linear regression. The useful part was removing things. Dropping three more features that added nothing only moved R² from 0.769 to 0.767, and left a simpler model whose assumptions I could check.
+
+**Theory it needed:** least squares, train/validation/test splits, cross-validation, precision and recall, regularisation, multicollinearity.
+
+<LabNotebooks items={[
+  { id: '1U8cby4xVYyWYEyho_hUdCXLRW5tlHhcI', title: 'Boston house prices', own: true },
+  { id: '1e8RCHO6s7w5Q3gYG9A65QEmchKFLUbxi', title: 'Advertising: regression, cross-validation, bootstrap' },
+  { id: '1V-SkCVWwYYn8ODE9Pj0nP7xTXHOFAIFP', title: 'Predicting loan defaulters' },
+  { id: '1m584EU4v1XMtrZQf9FGMWnebCPmXSMhk', title: 'Employee attrition: thresholds and SHAP' },
+  { id: '1UzP90h8Mrslng4seAARDa_PdgQ-Gqi_I', title: 'Stars, galaxies and quasars' },
+]} />
+
+## 5. Trees, time and taste
+
+**The question:** the model isn't good enough, so what kind of wrong is it?
+
+A lab on 500,000 hospital admissions predicted how many days a patient would stay. Linear regression was off by about 3.1 days, and the usual remedies for overfitting changed nothing, because it wasn't overfitting. Its error was the same on training and test data. It was too simple for the problem. Trees weren't:
+
+<LabBars title="Hospital stay: test error in days (RMSE, lower is better)" max={3.144055} rows={[
+  { label: 'Linear regression', value: 3.144055, text: '3.14', dim: true },
+  { label: 'Ridge, tuned', value: 3.144055, text: '3.14', dim: true },
+  { label: 'Decision tree', value: 1.821321, text: '1.82' },
+  { label: 'XGBoost', value: 1.513463, text: '1.51' },
+  { label: 'Random forest', value: 1.302336, text: '1.30' },
+  { label: 'Random forest, tuned', value: 1.295507, text: '1.30' },
+]} caption="Grey: linear models. Green: tree models. Changing the model family removed more than half the error. Tuning the forest afterwards moved it by less than 0.01 days." />
+
+**Forecasting** taught humility. A Bitcoin price model followed its training history with an error of about $2,777, then missed the next 12 months by about $21,600. It had learned the past well, and the future didn't look like it.
+
+**Recommenders** were another of my own projects: Amazon electronics ratings, cut from 7.8 million to the 65,290 that had enough overlap to learn from. Methods that look for similar users got stuck when there weren't enough neighbours and quietly returned the global average. Matrix factorisation gives every user and product a short list of learned numbers instead, and it had the lowest error (RMSE 0.88, against 1.00 for the first baseline). Those learned numbers are embeddings, the same idea that neural networks and language models are built on.
+
+**Theory it needed:** bias and variance, bagging and boosting, stationarity and autocorrelation, latent factors.
+
+<LabNotebooks items={[
+  { id: '1Ig4Yv8qu3gjFAG2NnaSRU-NhVfWnBOcS', title: 'Amazon product recommendations', own: true },
+  { id: '15OQcVCZwhVusPmaPELwZzqcL1ngaP9OA', title: 'Hospital stay, part 2: linear models' },
+  { id: '1lgfyHEgXflQaqTsiBfG9VqF0oj15-hNK', title: 'Hospital stay: trees and boosting' },
+  { id: '1GsmQ3hoWltBOgkhMC4ncaYUCaMYSmW4s', title: 'Bitcoin price forecasting with ARIMA' },
+]} />
+
+## 6. Neural networks, from dense to convolutional
+
+**The question:** what does a network need to understand an image?
+
+My deep-learning project read house-number digits from street photos. I trained four networks on the same 42,000 images. The two dense ones treat an image as a flat list of pixels. The two convolutional ones slide small filters across it, so a pattern learned in one corner is recognised in every other.
+
+<LabBars title="Street-view digits: validation accuracy by model" max={1} rows={[
+  { label: 'Dense, small', note: '68,010 parameters', value: 0.4979, text: '49.8%', dim: true },
+  { label: 'Dense, large', note: '310,250 parameters', value: 0.7533, text: '75.3%', dim: true },
+  { label: 'CNN, 2 conv layers', note: '267,306 parameters', value: 0.8599, text: '86.0%' },
+  { label: 'CNN, 4 conv layers', note: '164,362 parameters', value: 0.9015, text: '90.2%' },
+]} caption="Last-epoch validation accuracy. Grey: dense. Green: convolutional. The best model has roughly half the parameters of the largest one." />
+
+The better CNN repeats one block: find patterns, keep a small gradient alive, shrink the image, stabilise the numbers. Dropout before the output stops it leaning on any single feature.
+
+```python
+model.add(Conv2D(filters = 32, kernel_size = (3, 3), padding = 'same'))
+model.add(LeakyReLU(0.1))
+model.add(MaxPooling2D(pool_size = (2, 2)))
+model.add(BatchNormalization())
+```
+
+The weaker CNN shows why you watch validation loss and not training loss. After epoch 4 it was memorising:
+
+<LabOverfit title="Overfitting, seen in the 2-layer CNN"
+  train={[1.7104,0.5668,0.4524,0.3863,0.3395,0.3010,0.2664,0.2383,0.2123,0.1888,0.1702,0.1601,0.1458,0.1337,0.1199,0.1055,0.1080,0.0976,0.0862,0.0801]}
+  val={[0.6180,0.5207,0.4879,0.4752,0.4776,0.4884,0.5038,0.5408,0.5797,0.6004,0.6205,0.6698,0.7063,0.7640,0.7780,0.8059,0.8542,0.8857,0.9636,0.9525]}
+  caption="Loss per epoch on the street-view digits. Training loss keeps falling while validation loss doubles from its low point." />
+
+I also made the preprocessing mistake from section 4 in a new form. I trained on pixels scaled to 0–1 and then ran the final test on the raw 0–255 values. The 88% test accuracy in that notebook was measured with that bug, so I quote validation scores here.
+
+The labs around this project filled in the rest. On CIFAR-10, adding depth and pooling cut the gap between training and validation from 30 points to 2. On a set of 1,000 brain scans, a network trained from scratch reached 67%, while a frozen, pretrained VGG16 with a small new head reached 86%. **With little data, borrow features.**
+
+**Theory it needed:** gradient descent, backpropagation, activation and loss functions, convolution and pooling, dropout, batch normalisation, transfer learning.
+
+<LabNotebooks items={[
+  { id: '1O9Hj_AF12P9CPsKAIupWD2XeL1RBt6qO', title: 'Street-view house numbers: dense vs CNN', own: true },
+  { id: '1KTPZXUC15jD7YoF29SenLoxemJt29sP3', title: 'Fashion-MNIST with a dense network' },
+  { id: '1ksBFn1Py4Kboz5CVhHO8WpzLvX9r7rZ0', title: 'Fashion-MNIST with a CNN' },
+  { id: '1X_jLk_jdMiqVoVXjuyyDaJxLzfjm8Pme', title: 'CIFAR-10: overfitting and transfer learning' },
+  { id: '1xj5NJrPcqaKGZJS7mp4vBkpjigGZOkOl', title: 'Brain tumour scans with VGG16' },
+]} />
+
+## 7. Sound, text and generative models
+
+**The question:** does any of this carry over when the input isn't a picture?
+
+It does, once the input is turned into the right numbers. In the spoken-digit lab, each recording becomes 40 values describing its sound spectrum, averaged over time:
+
+```python
+def extract_features(file):
+    audio, sample_rate = librosa.load(file)
+    extracted_features = librosa.feature.mfcc(y = audio, sr = sample_rate, n_mfcc = 40)
+    extracted_features = np.mean(extracted_features.T, axis = 0)
+    return extracted_features
+```
+
+A small dense network on those 40 numbers reaches 99% accuracy. The feature did most of the work, as it did with the DNA. (The same speakers can appear in training and test, so new voices would be harder.)
+
+For text, the BERT lab follows the VGG16 recipe: take a pretrained model, attach a new output layer, and train gently with a small learning rate. Recurrent networks and LSTMs came up as background reading on why attention replaced them for long sequences. I didn't train one in these labs.
+
+The generative AI module moved from training models to steering them: few-shot prompts, and retrieval-augmented generation, where the model answers from documents you supply. The most useful line in that lab is an instruction, not code: *"If the answer is not contained in the context, respond exactly with: I don't know."*
+
+**Theory it needed:** spectral features, tokenisation, attention, embeddings, retrieval.
+
+<LabNotebooks items={[
+  { id: '194PP5kIyKOeavM9ewchBRJ-9ihb3Rn26', title: 'Spoken digit recognition' },
+  { id: '1zQFnyaHM9cLMMJ9ReHIzy-O80WiRP7Qs', title: 'Classifying news articles with BERT' },
+  { id: '1hol1xh4Ir3xvi59IfbP8CKDTyf5vY5fc', title: 'Business applications of generative AI (RAG)' },
+]} />
+
+## 8. The capstone: finding malaria in a blood cell
+
+**The question:** given a photo of one red blood cell, is there a parasite in it?
+
+The data is 27,558 cell images, 24,958 for training and 2,600 held back for testing, split evenly in the test set. The total matches the public [malaria dataset from the US National Library of Medicine](https://lhncbc.nlm.nih.gov/LHC-research/LHC-projects/image-processing/malaria-datasheet.html).
+
+### What the images say
+
+<figure>
+  <img src="/mit-labs/para.webp" width="940" height="188" loading="lazy" alt="Five infected cells, each with small dark purple stains." />
+  <img src="/mit-labs/unin.webp" width="940" height="188" loading="lazy" alt="Five healthy cells with even colour." />
+  <figcaption>Top: infected. Bottom: healthy. The stained parasite is a small dark mark that can sit anywhere in the cell, and the background colour varies in both groups.</figcaption>
+</figure>
+
+Averaging all the infected cells gives a plain, empty disc, and so does averaging the healthy ones. The parasite has no fixed position, so a model comparing pixel to pixel has little to go on. The signal is a *local texture that can appear anywhere*, which is exactly what convolution and pooling are made for.
+
+### The bug that looked like success
+
+The first runs showed 97.5% validation accuracy from the very first epoch, while training accuracy sat near 65%. That is backwards. The images had been loaded one class after the other, and Keras takes its validation set from the *end* of the data before shuffling. So the model was being validated almost entirely on one class. The fix is one line:
+
+```python
+X_train, train_labels = shuffle(X_train, train_labels, random_state=42)
+```
+
+It's the most useful thing I learned in the project: **a number that is too good too early is a bug report.**
+
+### Six models
+
+<LabArch />
+
+The baseline above follows the course's starting architecture. I then tried to beat it with a deeper network, batch normalisation, augmentation and transfer learning:
+
+| Model | Parameters | Test accuracy | What it taught |
+| --- | --- | --- | --- |
+| 0 · Baseline CNN | 1.06M | **98.4%** | A small network is enough for this task |
+| 1 · Five conv blocks | 4.96M | 50.0% | Learned nothing: it called every cell infected |
+| 2 · Same, with BatchNorm and LeakyReLU | 4.97M | 91.8% | It trains now, but misses 206 infections |
+| 3 · Baseline + augmentation | 1.06M | **97.0%** | The model I submitted |
+| 4 · Frozen VGG16 | 15.28M | 95.0% | 14 times larger, and less accurate |
+| 5 · VGG16 + augmentation | 15.28M | 90.0% | Few misses, many false alarms |
+
+Models 1 and 2 are the clearest lesson. They share the same skeleton. The first never moved from a coin flip. The second changed the normalisation, activation and optimiser, and started learning.
+
+For model 3, each training image is randomly flipped, turned, shifted and zoomed a little, while validation images stay untouched:
+
+```python
+train_datagen = ImageDataGenerator(
+    horizontal_flip=True,
+    rotation_range=20,
+    zoom_range=0.1,
+    width_shift_range=0.1,
+    height_shift_range=0.1,
+    shear_range=0.1,
+    fill_mode='nearest'
+)
+
+val_datagen = ImageDataGenerator()  # No augmentation for validation
+```
+
+### Which mistakes, not just how many
+
+A false alarm costs a second look. A missed infection sends a sick person home. So I compared the models on both:
+
+<LabErrors title="Mistakes on 2,600 test cells (1,300 infected, 1,300 healthy)" rows={[
+  { name: 'Model 0', sub: 'baseline CNN', fn: 23, fp: 18 },
+  { name: 'Model 3', sub: 'baseline + augmentation', fn: 49, fp: 28, mark: 'submitted' },
+  { name: 'Model 2', sub: 'deeper, BatchNorm', fn: 206, fp: 6 },
+  { name: 'Model 5', sub: 'VGG16 + augmentation', fn: 28, fp: 232 },
+]} caption="Models 2 and 5 have similar accuracy (91.8% and 90.0%) and opposite failure modes. Model 1 is left out because it flagged all 1,300 healthy cells. No error breakdown was saved for model 4." />
+
+I submitted model 3, expecting augmentation to make it sturdier on messier images from other labs. That was a judgement, and I never tested it. On the data I had, the plain baseline was better on both kinds of mistake. Today I would keep model 0 until an outside dataset showed otherwise.
+
+Looking at the misses themselves also helped more than another metric:
+
+<figure>
+  <img src="/mit-labs/fn.webp" width="940" height="188" loading="lazy" alt="Five infected cells the baseline model labelled healthy: most show only faint marks, one is stained dark purple all over." />
+  <figcaption>Five infected cells that the baseline called healthy. In most, the mark is faint. In the second, the whole cell is stained dark.</figcaption>
+</figure>
+
+### What I would do next
+
+This is a learning project, not a diagnostic tool. Before trusting it further, I would:
+
+1. **Split by patient.** Cells from one person look alike. If they land in both training and test, the score is flattering. I didn't check for this.
+2. **Tune the threshold.** I used the default cut-off. Section 4 shows what moving it can do for missed cases.
+3. **Test on outside data,** from another lab, microscope and stain, and use it to choose between models 0 and 3.
+4. **Repeat each run.** I compared one run of each model on the same test set, so small gaps between them may not hold.
+5. **Keep the best epoch.** I saved the best checkpoint but scored the last one.
+
+<LabNotebooks items={[
+  { id: '1iGbDS6e5k1oBoXABFSEeHziqml1prkpT', title: 'Malaria detection: full code notebook', own: true },
+  { id: '16CdJKPiKSNoS-ZY53KywkvXgMfat7RyI', title: 'Malaria detection: final presentation (PDF)', own: true, pdf: true },
+]} />
+
+## What carried through
+
+Each habit began in one lab and paid off in the capstone:
+
+| Habit | Where I learned it | What it did for the malaria model |
+| --- | --- | --- |
+| Look at raw examples first | FoodHub, Uber | Showed that the signal is a small mark with no fixed place |
+| Distrust results that look too good | Statistics | Exposed the one-class validation set |
+| Match the representation to the problem | DNA, audio | Pointed to convolution |
+| Fit on training data, reuse everywhere | Stars and galaxies, house numbers | Same resize and scaling for every split |
+| Read the errors, not only the score | Loan default, attrition | Separated models with near-equal accuracy |
+| Start small, add only what helps | Hospital stay, house numbers | A 4 MB model beat one 14 times its size |
+
+The libraries will change. The order of questions won't: what is in the data, what would fool me, what does each mistake cost, and is the simple version already good enough?

@@ -1,0 +1,59 @@
+---
+// Line chart: training vs validation loss per epoch, with a hover/focus readout.
+interface Props { title: string; train: number[]; val: number[]; caption?: string }
+const { title, train, val, caption } = Astro.props;
+const W = 680, H = 300, L = 44, R = 92, T = 16, B = 40, top = 1.8;
+const n = train.length;
+const x = (i: number) => L + (i / (n - 1)) * (W - L - R);
+const y = (v: number) => T + (1 - v / top) * (H - T - B);
+const path = (a: number[]) => a.map((v, i) => `${i ? "L" : "M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
+const best = val.indexOf(Math.min(...val));
+---
+
+<figure class="lab-of">
+  <div class="lab-of-title">{title}</div>
+  <div class="lab-of-key"><span><i style="background:#3b82f6" />training loss</span><span><i style="background:#d97706" />validation loss</span><output>hover or tap for values</output></div>
+  <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Training loss falls to ${train[n - 1]}. Validation loss is lowest at epoch ${best + 1} (${val[best]}) and ends at ${val[n - 1]}.`} data-train={JSON.stringify(train)} data-val={JSON.stringify(val)} data-l={L} data-r={W - R}>
+    {[0, 0.5, 1, 1.5].map((t) => (<><line x1={L} x2={W - R} y1={y(t)} y2={y(t)} stroke="#1f2730" /><text x={L - 8} y={y(t) + 4} text-anchor="end">{t.toFixed(1)}</text></>))}
+    {[1, 5, 10, 15, 20].filter((e) => e <= n).map((e) => <text x={x(e - 1)} y={H - B + 20} text-anchor="middle">{e}</text>)}
+    <text x={(L + W - R) / 2} y={H - 3} text-anchor="middle">epoch</text>
+    <line x1={x(best)} x2={x(best)} y1={T} y2={H - B} stroke="#8593a0" stroke-dasharray="3 4" />
+    <text x={x(best) + 8} y={T + 12} class="strong">stop here: epoch {best + 1}</text>
+    <path d={path(train)} fill="none" stroke="#3b82f6" stroke-width="2" />
+    <path d={path(val)} fill="none" stroke="#d97706" stroke-width="2" />
+    <text x={x(n - 1) + 8} y={y(val[n - 1]) + 4} class="strong end">validation</text>
+    <text x={x(n - 1) + 8} y={y(train[n - 1]) + 4} class="strong end">training</text>
+    <line class="cross" y1={T} y2={H - B} stroke="#eef4f7" stroke-opacity="0.5" visibility="hidden" />
+  </svg>
+  {caption && <figcaption>{caption}</figcaption>}
+</figure>
+
+<script>
+  document.querySelectorAll<SVGSVGElement>(".lab-of svg").forEach((svg) => {
+    const tr: number[] = JSON.parse(svg.dataset.train!), va: number[] = JSON.parse(svg.dataset.val!);
+    const l = +svg.dataset.l!, r = +svg.dataset.r!;
+    const out = svg.closest(".lab-of")!.querySelector("output")!, cross = svg.querySelector(".cross")!;
+    const idle = out.textContent;
+    svg.addEventListener("pointermove", (e) => {
+      const b = svg.getBoundingClientRect();
+      const i = Math.max(0, Math.min(tr.length - 1, Math.round(((((e.clientX - b.left) / b.width) * 680 - l) / (r - l)) * (tr.length - 1))));
+      const px = String(l + (i / (tr.length - 1)) * (r - l));
+      cross.setAttribute("x1", px); cross.setAttribute("x2", px); cross.setAttribute("visibility", "visible");
+      out.textContent = `epoch ${i + 1}: training ${tr[i].toFixed(4)}, validation ${va[i].toFixed(4)}`;
+    });
+    svg.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); out.textContent = idle; });
+  });
+</script>
+
+<style>
+  .lab-of { margin: 1.6em 0 2em; padding: 1rem 1.1rem; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); }
+  .lab-of-title { font-family: var(--font-display); font-weight: 600; color: var(--text-strong); line-height: 1.4; }
+  .lab-of-key { display: flex; flex-wrap: wrap; gap: 0.2rem 1.2rem; margin: 0.4rem 0 0.6rem; font-size: 0.82rem; }
+  .lab-of-key i { display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: middle; }
+  .lab-of-key output { font-family: var(--font-mono); font-size: 0.76rem; color: var(--text-muted); margin-left: auto; }
+  .lab-of svg { display: block; width: 100%; height: auto; touch-action: pan-y; }
+  .lab-of text { font-family: var(--font-mono); font-size: 12px; fill: var(--text-muted); }
+  .lab-of text.strong { fill: var(--text); }
+  .lab-of figcaption { margin-top: 0.6rem; font-size: 0.82rem; line-height: 1.5; color: var(--text-muted); }
+  @media (max-width: 600px) { .lab-of text { font-size: 18px; } .lab-of text.end { display: none; } .lab-of-key output { margin-left: 0; width: 100%; } }
+</style>

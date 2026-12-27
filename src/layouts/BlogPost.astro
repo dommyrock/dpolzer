@@ -173,6 +173,18 @@ const liveExternal = liveUrl && /^https?:/.test(liveUrl) ? { target: "_blank", r
       .prose img {
         margin: 1.5em auto;
       }
+      /* Plain image figures: images close together, a quiet caption below. */
+      .prose > figure:not([class]) {
+        margin: 1.6em 0 2em;
+      }
+      .prose > figure:not([class]) img {
+        margin: 0 auto 0.5em;
+      }
+      .prose > figure:not([class]) figcaption {
+        font-size: 0.85rem;
+        line-height: 1.5;
+        color: var(--text-muted);
+      }
 
       @media (max-width: 720px) {
         .prose {

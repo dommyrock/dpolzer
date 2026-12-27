@@ -1,0 +1,27 @@
+---
+// Links to the notebooks behind a section. `own` marks my graded projects; the rest are course labs.
+interface Props { items: { id: string; title: string; own?: boolean; pdf?: boolean }[] }
+const { items } = Astro.props;
+const ext = { target: "_blank", rel: "noopener noreferrer" };
+---
+
+<ul class="lab-nb" aria-label="Notebooks for this section">
+  {
+    items.map((n) => (
+      <li>
+        <span class:list={["tag", n.own && "tag-accent"]}>{n.own ? "my project" : "course lab"}</span>
+        <a href={`https://drive.google.com/file/d/${n.id}/view`} {...ext}>{n.title}</a>
+        {!n.pdf && <a class="lab-nb-colab" href={`https://colab.research.google.com/drive/${n.id}`} {...ext} aria-label={`Open ${n.title} in Colab`}>Colab ↗</a>}
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  :global(.prose) .lab-nb { list-style: none; margin: 1.4em 0 1.8em; padding: 0; border: 1px solid var(--border); border-radius: 4px; background: var(--surface); }
+  :global(.prose) .lab-nb li { display: grid; grid-template-columns: 6.4rem 1fr auto; gap: 0.3rem 0.8rem; align-items: baseline; margin: 0; padding: 0.55rem 1rem; border-bottom: 1px solid var(--border-soft); font-size: 0.92rem; line-height: 1.45; }
+  :global(.prose) .lab-nb li:last-child { border-bottom: 0; }
+  .lab-nb .tag { justify-self: start; white-space: nowrap; font-size: 11px; }
+  .lab-nb-colab { font-family: var(--font-mono); font-size: 0.76rem; white-space: nowrap; }
+  @media (max-width: 560px) { :global(.prose) .lab-nb li { grid-template-columns: 1fr auto; } .lab-nb .tag { grid-column: 1 / -1; } }
+</style>
