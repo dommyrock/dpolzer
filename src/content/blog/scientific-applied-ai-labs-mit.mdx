@@ -278,7 +278,7 @@ Those learned numbers are embeddings, the same idea that neural networks and lan
 
 The first networks in the course didn't see images at all. One predicted graduate admission from test scores and grades, and reached 96% on 100 test applicants. It taught the routine: scale on training data only, fix the random seed, compare the training and validation curves.
 
-The next one was a warning. A network predicting which data scientists would quit scored 75% accuracy by answering "stays" for everyone, so it found none of the leavers. A deeper version with its threshold lowered to 0.22 found 66% of them, at 70% accuracy. It was the loan lesson again: a neural network doesn't protect you from a bad metric.
+The next one was a warning. A network predicting which data scientists would quit scored 75% accuracy by answering "stays" for everyone, so it found none of the leavers. A deeper version with its threshold lowered to 0.22 found 66% of them, at 70% accuracy. (That threshold was picked on the test set, so 66% is optimistic.) It was the loan lesson again: a neural network doesn't protect you from a bad metric.
 
 ### Dense against convolutional
 
@@ -320,7 +320,7 @@ The brain-tumour lab is the closest relative of my capstone. It has only 1,000 s
   { label: 'Frozen VGG16 + new head', note: '803,937 trained parameters', value: 0.8647, text: '86.5%' },
 ]} caption="Both train about the same number of parameters. The difference is what the frozen part already knows about edges, textures and shapes." />
 
-**With little data, borrow features.** The lab also stretches the data by flipping, turning and zooming the training images, and leaves the test images alone. I reused both ideas for malaria, where the result flipped: with 25,000 images, the small custom network beat VGG16.
+**With little data, borrow features.** The lab also stretches the data by flipping, turning and zooming the training images, and leaves the test images alone. I reused both ideas for malaria, where the result flipped: with 25,000 images, the small custom network beat [my VGG16 setup](#what-i-got-wrong).
 
 The chest X-ray lab (COVID-19, viral pneumonia or healthy) shows the same jump, from 46% to 88%. But its test set is 26 images, so 88% means 23 correct. I treat it as a demonstration of the method, not as evidence.
 
@@ -466,6 +466,15 @@ Looking at the misses themselves also helped more than another metric:
   <figcaption>Five infected cells that the baseline called healthy. In most, the mark is faint. In the second, the whole cell is stained dark.</figcaption>
 </figure>
 
+### What I got wrong
+
+Going back through the notebook, four things weaken my comparisons:
+
+- **VGG16 didn't get a fair fight.** It trained for only 3 epochs, fully frozen, on small 64×64 images, and without the input preprocessing it was built for. My small CNN beat that setup, not VGG16 in general.
+- **The test set helped pick the winner.** I compared all six models on the same 2,600 images, so the best score is slightly flattering.
+- **I changed several things at once.** Between models 0 and 3, the batch size, validation split and stopping rule changed along with the augmentation. I can't say which one cost the accuracy.
+- **Two runs weren't clean.** Model 2 hit its 9-epoch limit while still improving, so some of its 206 misses may be unfinished training. Model 5 continued from model 4, and its validation set included images model 4 had already seen.
+
 ### What I would do next
 
 This is a learning project, not a diagnostic tool. Before trusting it further, I would:
@@ -473,7 +482,7 @@ This is a learning project, not a diagnostic tool. Before trusting it further, I
 1. **Split by patient.** Cells from one person look alike. If they land in both training and test, the score is flattering. I didn't check for this.
 2. **Tune the threshold.** I used the default cut-off. Section 4 shows what moving it can do for missed cases.
 3. **Test on outside data,** from another lab, microscope and stain, and use it to choose between models 0 and 3.
-4. **Repeat each run.** I compared one run of each model on the same test set, so small gaps between them may not hold.
+4. **Repeat each run, changing one thing at a time.** I ran each model once, so small gaps between them may not hold. The final score should come from a test set I haven't touched.
 5. **Keep the best epoch.** I saved the best checkpoint but scored the last one.
 
 <LabNotebooks items={[
@@ -493,7 +502,7 @@ Each habit began in one lab and paid off in the capstone:
 | Fit on training data, reuse everywhere | Stars and galaxies, house numbers | Same resize and scaling for every split |
 | Read the errors, not only the score | Loan default, attrition | Separated models with near-equal accuracy |
 | Borrow features when data is scarce | Brain scans | Gave me VGG16 as a rival to test against |
-| Start small, add only what helps | Hospital stay, house numbers | A 4 MB model beat one 14 times its size |
+| Start small, add only what helps | Hospital stay, house numbers | A 4 MB model beat a frozen VGG16 14 times its size |
 
 The libraries will change. The order of questions won't: what is in the data, what would fool me, what does each mistake cost, and is the simple version already good enough?
 
