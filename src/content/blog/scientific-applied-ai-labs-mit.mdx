@@ -1,6 +1,6 @@
 ---
 title: 'Scientific & Applied AI: model-building labs with MIT'
-description: 'The learning path behind my malaria-detection CNN: from exploratory data analysis and statistics through clustering, classical ML and neural networks to a custom model, with the notebooks, code and lessons from each step.'
+description: 'The workshops from my MIT applied AI program, from data analysis, clustering and random forests to brain scans, speech and a custom malaria CNN, with the notebooks, code and lessons from each.'
 pubDate: 'Jun 15 2026'
 updatedDate: 'Dec 28 2026'
 heroImage: '/mit-labs-hero.webp'
@@ -14,9 +14,9 @@ import LabErrors from '../../components/LabErrors.astro';
 import LabArch from '../../components/LabArch.astro';
 import LabNow from '../../components/LabNow.astro';
 
-The top row above shows red blood cells carrying a malaria parasite. The bottom row shows healthy ones. My capstone in the [MIT Professional Education Applied AI & Data Science program](/blog/mit-applied-ai-certificate/), run with Great Learning, was a small neural network that tells them apart, and it gets about 97 out of 100 right.
+In the [MIT Professional Education Applied AI & Data Science program](/blog/mit-applied-ai-certificate/), run with Great Learning, I worked through dozens of notebooks: loan defaults, hotel bookings, star surveys, brain scans, spoken digits, news articles and more. This post collects the ones worth coming back to. For each I note the question it asked, the approach, the key code and what I still use.
 
-The network itself is about fifteen lines of Keras. Most of the work was knowing what to check before, during and after training it, and that came from the labs that led up to it. This post walks through them in order: the question each one asked, the tools, the key code, and what I still use.
+They build towards one capstone. The top row above shows red blood cells carrying a malaria parasite, and the bottom row shows healthy ones. My small neural network tells them apart about 97 times out of 100. The network is about fifteen lines of Keras. Knowing what to check before, during and after training it came from all the other labs.
 
 <LabRoadmap stages={[
   { href: '#1-look-before-you-model', name: 'Exploratory data analysis', tools: 'pandas · seaborn · matplotlib', carry: 'Know what the data hides before you compute anything on it.' },
@@ -30,6 +30,30 @@ The network itself is about fifteen lines of Keras. Most of the work was knowing
 ]} />
 
 Every section links to its full notebooks. **My project** marks my own graded work. **Course lab** marks a case study supplied by the program that I worked through, so its results belong to the course material.
+
+### The workshops at a glance
+
+| Workshop | Type of problem | Approach | What came out |
+| --- | --- | --- | --- |
+| [FoodHub orders](#1-look-before-you-model) ★ | Data analysis | pandas, grouping | Over a third of ratings were missing, in disguise |
+| [Cancer screening trial](#2-is-the-difference-real) | Hypothesis test | Exact binomial test | 39 deaths against 63: p = 0.0012 |
+| [Bacterial DNA](#3-finding-structure-without-labels) | Clustering | PCA, K-Means | Found the three-letter genetic code |
+| [167 countries](#3-finding-structure-without-labels) | Clustering | Five algorithms | Each one drew different groups |
+| [Boston houses](#regression-predicting-a-number) ★ | Regression | Linear regression | Simpler model, same R² of 0.77 |
+| [Advertising](#regression-predicting-a-number) | Regression | Linear, ridge, bootstrap | One new feature took R² from 0.90 to 0.97 |
+| [Loan default](#classification-predicting-a-category) | Classification | LDA, QDA, logistic, KNN | Best model still missed 231 of 333 |
+| [Employee attrition](#classification-predicting-a-category) | Classification | Logistic, KNN, SHAP | New threshold: recall 46% to 63% |
+| [Hospital stay](#random-forests-and-boosting) | Regression | Linear, trees, boosting | Random forest cut the error by more than half |
+| [Hotel cancellations](#random-forests-and-boosting) | Classification | Decision tree, random forest | Default forest won with F1 of 0.85 |
+| [Bitcoin and CPI](#forecasting) | Time series | AR, ARIMA | A good fit to the past, a poor forecast |
+| [Amazon ratings](#recommenders) ★ | Recommendation | Neighbours, SVD | Matrix factorisation had the lowest error |
+| [House numbers](#dense-against-convolutional) ★ | Image classification | Dense nets, CNNs | Smaller CNN beat bigger networks |
+| [Brain tumours](#small-medical-datasets-brain-scans-and-chest-x-rays) | Medical images | CNN, frozen VGG16 | 67% from scratch, 86% pretrained |
+| [Spoken digits](#speech-as-a-spectrogram) | Audio | MFCCs, dense network | 99% from 40 numbers per clip |
+| [News articles](#text-with-bert) | Text classification | BERT | Same recipe as VGG16, on words |
+| [Malaria cells](#8-the-capstone-finding-malaria-in-a-blood-cell) ★ | Medical images | Custom CNN, VGG16 | 97% with a 4 MB model |
+
+★ marks my own graded projects.
 
 ## 1. Look before you model
 
@@ -119,9 +143,27 @@ The other labs in this block were about doubt. Clustering 167 countries with K-M
 
 **The question:** how do I know the model works, and works for the right reason?
 
-In a loan dataset where only 3.33% of people default, a model that says "nobody ever defaults" is wrong just 3.33% of the time. The best classifier in the lab reached 2.71%, which sounds good until you see that it still missed 231 of the 333 defaulters. **On rare events, accuracy says almost nothing.**
+### Regression: predicting a number
 
-The employee-attrition lab showed the fix. A classifier outputs a probability, and 0.5 is only the default place to cut it:
+My own project here predicted Boston house prices with linear regression. The useful part was removing things. Dropping three features that added nothing only moved R² from 0.769 to 0.767, and left a simpler model whose assumptions I could check.
+
+The advertising lab showed the opposite move: adding the *right* thing. It predicts sales from spending on TV, radio and newspapers. Newspaper spending looked useful alone and turned out to be irrelevant once the other two were in (p = 0.86). Then one engineered feature, TV × Radio, did more than any tuning:
+
+<LabBars title="Advertising: share of sales variation explained (R²)" max={1} rows={[
+  { label: 'Newspaper only', value: 0.05212, text: '0.05', dim: true },
+  { label: 'Radio only', value: 0.332032, text: '0.33', dim: true },
+  { label: 'TV only', value: 0.611875, text: '0.61', dim: true },
+  { label: 'All three', value: 0.897211, text: '0.90', dim: true },
+  { label: 'All three + TV × Radio', value: 0.968, text: '0.97' },
+]} caption="Green: the model with the interaction. The two channels strengthen each other, and a plain linear model can't express that until you hand it the product." />
+
+### Classification: predicting a category
+
+The loan lab compared four classic classifiers on 10,000 applicants. LDA and QDA model what each group looks like, logistic regression models the odds directly, and K-nearest neighbours copies the answer of the most similar cases. A companion notebook builds KNN from scratch.
+
+The choice of model mattered less than the measure. Only 3.33% of people in that data default, so a model that says "nobody ever defaults" is wrong just 3.33% of the time. The best of the four, logistic regression, reached 2.71%, which sounds good until you see that it still missed 231 of the 333 defaulters. **On rare events, accuracy says almost nothing.**
+
+The employee-attrition lab showed the fix. It also used SHAP to explain the predictions, and overtime came out as the strongest driver. A classifier outputs a probability, and 0.5 is only the default place to cut it:
 
 ```python
 optimal_threshold1 = .35
@@ -131,7 +173,7 @@ metrics_score(y_test, y_pred_test[:, 1] > optimal_threshold1)
 
 Moving the threshold from 0.5 to 0.35 raised the share of leavers caught from 46% to 63%, while accuracy slipped only from 0.89 to 0.88. The model didn't change, only the decision did. In medicine, where a missed case costs far more than a second look, that is the setting to argue about.
 
-One bug from this block is worth remembering. In the lab classifying stars, galaxies and quasars, the scaler is fitted a second time on the test data:
+One bug from this block is worth remembering. The sky-survey lab sorts objects into stars, galaxies and quasars. A plain decision tree reached 0.99 accuracy, and one feature, redshift, carried 96% of its importance. But when the lab repeats the test on scaled data, the scaler is fitted a second time on the test data:
 
 ```python
 X_train_std = scaler.fit_transform(X_train)
@@ -140,14 +182,13 @@ X_test_std = scaler.fit_transform(X_test)   # should be scaler.transform(X_test)
 
 Train and test are now on different scales, and the same decision tree drops from 0.99 to 0.93 accuracy. Nothing crashes. Preprocessing learned on training data has to be reused unchanged everywhere else.
 
-My own project here predicted Boston house prices with linear regression. The useful part was removing things. Dropping three more features that added nothing only moved R² from 0.769 to 0.767, and left a simpler model whose assumptions I could check.
-
 **Theory it needed:** least squares, train/validation/test splits, cross-validation, precision and recall, regularisation, multicollinearity.
 
 <LabNotebooks items={[
   { id: '1U8cby4xVYyWYEyho_hUdCXLRW5tlHhcI', title: 'Boston house prices', own: true },
   { id: '1e8RCHO6s7w5Q3gYG9A65QEmchKFLUbxi', title: 'Advertising: regression, cross-validation, bootstrap' },
   { id: '1V-SkCVWwYYn8ODE9Pj0nP7xTXHOFAIFP', title: 'Predicting loan defaulters' },
+  { id: '1nVPuf5z_D82BAlh8llThr75MRths7nr-', title: 'K-nearest neighbours from scratch' },
   { id: '1m584EU4v1XMtrZQf9FGMWnebCPmXSMhk', title: 'Employee attrition: thresholds and SHAP' },
   { id: '1UzP90h8Mrslng4seAARDa_PdgQ-Gqi_I', title: 'Stars, galaxies and quasars' },
 ]} />
@@ -156,20 +197,65 @@ My own project here predicted Boston house prices with linear regression. The us
 
 **The question:** the model isn't good enough, so what kind of wrong is it?
 
+### Random forests and boosting
+
+A **decision tree** asks a chain of yes/no questions. Left alone it memorises. A **random forest** grows many trees, each on a random sample of the rows and often of the features too, and combines their answers, so their individual mistakes tend to cancel out. **Boosting** grows small trees one after another, each correcting what the last ones got wrong.
+
 A lab on 500,000 hospital admissions predicted how many days a patient would stay. Linear regression was off by about 3.1 days, and the usual remedies for overfitting changed nothing, because it wasn't overfitting. Its error was the same on training and test data. It was too simple for the problem. Trees weren't:
 
 <LabBars title="Hospital stay: test error in days (RMSE, lower is better)" max={3.144055} rows={[
   { label: 'Linear regression', value: 3.144055, text: '3.14', dim: true },
   { label: 'Ridge, tuned', value: 3.144055, text: '3.14', dim: true },
   { label: 'Decision tree', value: 1.821321, text: '1.82' },
+  { label: 'AdaBoost', value: 2.375388, text: '2.38' },
+  { label: 'Gradient boosting', value: 1.792721, text: '1.79' },
   { label: 'XGBoost', value: 1.513463, text: '1.51' },
   { label: 'Random forest', value: 1.302336, text: '1.30' },
   { label: 'Random forest, tuned', value: 1.295507, text: '1.30' },
 ]} caption="Grey: linear models. Green: tree models. Changing the model family removed more than half the error. Tuning the forest afterwards moved it by less than 0.01 days." />
 
-**Forecasting** taught humility. A Bitcoin price model followed its training history with an error of about $2,777, then missed the next 12 months by about $21,600. It had learned the past well, and the future didn't look like it.
+The hotel lab applied the same tools to a yes/no question: will this booking be cancelled? It had 36,275 bookings, and it makes a useful point about overfitting:
 
-**Recommenders** were another of my own projects: Amazon electronics ratings, cut from 7.8 million to the 65,290 that had enough overlap to learn from. Methods that look for similar users got stuck when there weren't enough neighbours and quietly returned the global average. Matrix factorisation gives every user and product a short list of learned numbers instead, and it had the lowest error (RMSE 0.88, against 1.00 for the first baseline). Those learned numbers are embeddings, the same idea that neural networks and language models are built on.
+<LabBars title="Hotel cancellations: F1 on the test set (higher is better)" max={1} rows={[
+  { label: 'Decision tree, default', value: 0.81, text: '0.81', dim: true },
+  { label: 'Decision tree, tuned', value: 0.78, text: '0.78', dim: true },
+  { label: 'Random forest, default', value: 0.85, text: '0.85' },
+  { label: 'Random forest, tuned', value: 0.77, text: '0.77' },
+  { label: 'Random forest, tuned + weighted', value: 0.78, text: '0.78' },
+]} caption="Grey: single trees. Green: forests. F1 balances catching cancellations against false alarms." />
+
+The default forest was near perfect on its training data (0.99 recall against 0.81 on the test set), which looks like textbook overfitting. Limiting its depth closed that gap by making *both* numbers worse. **Judge a model on held-out data, not on the size of the gap.** Trees also report what they rely on. In the tuned tree, how far ahead a room was booked mattered most.
+
+Tuning still has its place. Here is the pattern the lab used, with class weights to make missed cancellations count for more and F1 as the score to optimise:
+
+```python
+d_tree_tuned = DecisionTreeClassifier(random_state = 7, class_weight = {0: 0.3, 1: 0.7})
+parameters = {'max_depth': np.arange(2, 10),
+              'criterion': ['gini', 'entropy'],
+              'min_samples_leaf': [5, 10, 20, 25]}
+scorer = metrics.make_scorer(f1_score, pos_label = 1)
+```
+
+### Forecasting
+
+The method is the same each time: transform the series until its average and spread stop drifting, read how strongly it depends on its own past, fit a few AR and ARIMA models, and compare them on months they haven't seen. For consumer prices, a straight trend plus one month of memory beat the two-month version (error 0.40 against 0.42).
+
+Bitcoin taught humility. The price model followed its training history with an error of about $2,777, then missed the next 12 months by about $21,600. It had learned the past well, and the future didn't look like it.
+
+### Recommenders
+
+This was another of my own projects: Amazon electronics ratings, cut from 7.8 million to the 65,290 that had enough overlap to learn from. Methods that look for similar users got stuck when there weren't enough neighbours and quietly returned the global average. Matrix factorisation gives every user and product a short list of learned numbers instead, and it had the lowest error:
+
+<LabBars title="Amazon ratings: test error in stars (RMSE, lower is better)" max={1.0012} rows={[
+  { label: 'Similar users', value: 1.0012, text: '1.00', dim: true },
+  { label: 'Similar users, tuned', value: 0.9526, text: '0.95', dim: true },
+  { label: 'Similar items', value: 0.9950, text: '1.00', dim: true },
+  { label: 'Similar items, tuned', value: 0.9578, text: '0.96', dim: true },
+  { label: 'Matrix factorisation', value: 0.8882, text: '0.89' },
+  { label: 'Matrix factorisation, tuned', value: 0.8808, text: '0.88' },
+]} caption="Grey: neighbour methods. Green: matrix factorisation (SVD). The tuned scores are slightly optimistic, because the search also saw the test rows." />
+
+Those learned numbers are embeddings, the same idea that neural networks and language models are built on.
 
 **Theory it needed:** bias and variance, bagging and boosting, stationarity and autocorrelation, latent factors.
 
@@ -177,12 +263,24 @@ A lab on 500,000 hospital admissions predicted how many days a patient would sta
   { id: '1Ig4Yv8qu3gjFAG2NnaSRU-NhVfWnBOcS', title: 'Amazon product recommendations', own: true },
   { id: '15OQcVCZwhVusPmaPELwZzqcL1ngaP9OA', title: 'Hospital stay, part 2: linear models' },
   { id: '1lgfyHEgXflQaqTsiBfG9VqF0oj15-hNK', title: 'Hospital stay: trees and boosting' },
+  { id: '16_JZoBGmpxvTeI9dZi4zfYO8jmhkQC1e', title: 'Hotel cancellations: trees and random forests' },
+  { id: '1RKnAOJrxh29wR5b-QXkVesPpTAO4bZO9', title: 'Titanic: from one tree to a forest' },
   { id: '1GsmQ3hoWltBOgkhMC4ncaYUCaMYSmW4s', title: 'Bitcoin price forecasting with ARIMA' },
+  { id: '1UF7ChSvHw_gzRsjD-_WIvGwq3cLMK5kS', title: 'Consumer prices: trend plus autoregression' },
+  { id: '16Y7tLzEthCBSZmZxD6ok_NxdJ3WmRuZ4', title: 'Yelp restaurant recommendations' },
 ]} />
 
 ## 6. Neural networks, from dense to convolutional
 
 **The question:** what does a network need to understand an image?
+
+### Neural networks on tables
+
+The first networks in the course didn't see images at all. One predicted graduate admission from test scores and grades, and reached 96% on 100 test applicants. It taught the routine: scale on training data only, fix the random seed, compare the training and validation curves.
+
+The next one was a warning. A network predicting which data scientists would quit scored 75% accuracy by answering "stays" for everyone, so it found none of the leavers. A deeper version with its threshold lowered to 0.22 found 66% of them, at 70% accuracy. It was the loan lesson again: a neural network doesn't protect you from a bad metric.
+
+### Dense against convolutional
 
 My deep-learning project read house-number digits from street photos. I trained four networks on the same 42,000 images. The two dense ones treat an image as a flat list of pixels. The two convolutional ones slide small filters across it, so a pattern learned in one corner is recognised in every other.
 
@@ -211,7 +309,20 @@ The weaker CNN shows why you watch validation loss and not training loss. After 
 
 I also made the preprocessing mistake from section 4 in a new form. I trained on pixels scaled to 0–1 and then ran the final test on the raw 0–255 values. The 88% test accuracy in that notebook was measured with that bug, so I quote validation scores here.
 
-The labs around this project filled in the rest. On CIFAR-10, adding depth and pooling cut the gap between training and validation from 30 points to 2. On a set of 1,000 brain scans, a network trained from scratch reached 67%, while a frozen, pretrained VGG16 with a small new head reached 86%. **With little data, borrow features.**
+Two course labs repeat the comparison. On Fashion-MNIST, shirts were the hardest class, and convolution helped them more than extra dense units did. On CIFAR-10, adding depth and pooling cut the gap between training and validation from 30 points to 2.
+
+### Small medical datasets: brain scans and chest X-rays
+
+The brain-tumour lab is the closest relative of my capstone. It has only 1,000 scans, 830 for training and 170 for testing, and asks whether a tumour is present. The lab compares a CNN trained from scratch with **transfer learning**: take VGG16, already trained on millions of everyday photos, freeze it, and train only a small new head.
+
+<LabBars title="Brain scans: test accuracy" max={1} rows={[
+  { label: 'CNN from scratch', note: '840,369 trained parameters', value: 0.6706, text: '67.1%', dim: true },
+  { label: 'Frozen VGG16 + new head', note: '803,937 trained parameters', value: 0.8647, text: '86.5%' },
+]} caption="Both train about the same number of parameters. The difference is what the frozen part already knows about edges, textures and shapes." />
+
+**With little data, borrow features.** The lab also stretches the data by flipping, turning and zooming the training images, and leaves the test images alone. I reused both ideas for malaria, where the result flipped: with 25,000 images, the small custom network beat VGG16.
+
+The chest X-ray lab (COVID-19, viral pneumonia or healthy) shows the same jump, from 46% to 88%. But its test set is 26 images, so 88% means 23 correct. I treat it as a demonstration of the method, not as evidence.
 
 **Theory it needed:** gradient descent, backpropagation, activation and loss functions, convolution and pooling, dropout, batch normalisation, transfer learning.
 
@@ -221,13 +332,27 @@ The labs around this project filled in the rest. On CIFAR-10, adding depth and p
   { id: '1ksBFn1Py4Kboz5CVhHO8WpzLvX9r7rZ0', title: 'Fashion-MNIST with a CNN' },
   { id: '1X_jLk_jdMiqVoVXjuyyDaJxLzfjm8Pme', title: 'CIFAR-10: overfitting and transfer learning' },
   { id: '1xj5NJrPcqaKGZJS7mp4vBkpjigGZOkOl', title: 'Brain tumour scans with VGG16' },
+  { id: '10XDy9t2SWmrcmHTOlp3SyXC4dttQgOY3', title: 'Chest X-rays: COVID-19, pneumonia or healthy' },
+  { id: '19psOKnmsfMLP2dqSYWk86T8PFsPKeRoh', title: 'Graduate admission: a first network' },
+  { id: '1BLghOg9WJMFO_KtYcdhQkZfWtrBNIg6P', title: 'Data-scientist attrition: imbalance and thresholds' },
 ]} />
 
 ## 7. Sound, text and generative models
 
 **The question:** does any of this carry over when the input isn't a picture?
 
-It does, once the input is turned into the right numbers. In the spoken-digit lab, each recording becomes 40 values describing its sound spectrum, averaged over time:
+It does, once the input is turned into the right numbers.
+
+### Speech as a spectrogram
+
+The spoken-digit lab has 5,000 short recordings of people saying "zero" to "nine", and a model has to tell which digit it hears. Raw audio is a long list of air-pressure values, which is hard to learn from. So each clip becomes a **spectrogram**: a picture with time along one axis, pitch along the other, and loudness as colour. The lab uses a compressed form called MFCCs, with 40 values per time step.
+
+<figure>
+  <img src="/mit-labs/spoken-digits-mfcc.webp" width="976" height="616" loading="lazy" alt="Four heat maps of spoken digits. Each has a similar flat upper area and a different pattern of dark bands in the bottom rows." />
+  <figcaption>MFCCs of one recording each of "zero" and "three" (top), "six" and "nine" (bottom). Time runs left to right. The lower rows, which describe the broad shape of the sound, differ most. Output of the course lab.</figcaption>
+</figure>
+
+The lab then averages each row over time, so a whole recording becomes just 40 numbers:
 
 ```python
 def extract_features(file):
@@ -237,11 +362,21 @@ def extract_features(file):
     return extracted_features
 ```
 
-A small dense network on those 40 numbers reaches 99% accuracy. The feature did most of the work, as it did with the DNA. (The same speakers can appear in training and test, so new voices would be harder.)
+A dense network with 25,310 parameters reaches 99% accuracy on 1,250 test clips. The feature did most of the work, as it did with the DNA. Two cautions: the same speakers can appear in training and test, so new voices would be harder, and averaging discards the order of sounds. That is fine for ten digits, but not for whole sentences.
 
-For text, the BERT lab follows the VGG16 recipe: take a pretrained model, attach a new output layer, and train gently with a small learning rate. Recurrent networks and LSTMs came up as background reading on why attention replaced them for long sequences. I didn't train one in these labs.
+**From recognising to speaking.** This lab only listens. Speech generation runs the pipeline backwards: a model predicts a spectrogram from text, and a second model, the *vocoder*, turns it into sound. The notebook explains that step without building it. The multimodal lab below used a ready-made voice model for it. The [2026 section](#2026-state-where-i-would-start-today) covers how to train one on your own recordings.
 
-The generative AI module moved from training models to steering them: few-shot prompts, and retrieval-augmented generation, where the model answers from documents you supply. The most useful line in that lab is an instruction, not code: *"If the answer is not contained in the context, respond exactly with: I don't know."*
+### Text with BERT
+
+The BERT lab sorts 4,076 news articles into six topics, and more than half of them are sport. It follows the VGG16 recipe: take a pretrained model, attach a new output layer, and train gently with a small learning rate. Splitting text into tokens takes the place of resizing images, and class weights stop sport from dominating. Validation accuracy was 89% after the first pass. The saved notebook stops before the final test, so I don't quote a test score.
+
+Recurrent networks and LSTMs came up as background reading on why attention replaced them for long sequences. I didn't train one in these labs.
+
+### Generative AI
+
+This module moved from training models to steering them. One lab covers few-shot prompts, summaries, and retrieval-augmented generation, where the model answers from documents you supply. The most useful line in it is an instruction, not code: *"If the answer is not contained in the context, respond exactly with: I don't know."*
+
+The multimodal lab builds a small ad campaign from text prompts: a poster with Stable Diffusion XL, an eight-second video with Veo, and a voice-over with Parler-TTS. It taught one practical limit. The image model reads only 77 tokens, so the end of a long prompt is cut off.
 
 **Theory it needed:** spectral features, tokenisation, attention, embeddings, retrieval.
 
@@ -249,6 +384,7 @@ The generative AI module moved from training models to steering them: few-shot p
   { id: '194PP5kIyKOeavM9ewchBRJ-9ihb3Rn26', title: 'Spoken digit recognition' },
   { id: '1zQFnyaHM9cLMMJ9ReHIzy-O80WiRP7Qs', title: 'Classifying news articles with BERT' },
   { id: '1hol1xh4Ir3xvi59IfbP8CKDTyf5vY5fc', title: 'Business applications of generative AI (RAG)' },
+  { id: '15Lm3JVZCFq-5JP_VtzuMiu45uT5rtqLg', title: 'Multimodal campaign: image, video and voice' },
 ]} />
 
 ## 8. The capstone: finding malaria in a blood cell
@@ -356,13 +492,14 @@ Each habit began in one lab and paid off in the capstone:
 | Match the representation to the problem | DNA, audio | Pointed to convolution |
 | Fit on training data, reuse everywhere | Stars and galaxies, house numbers | Same resize and scaling for every split |
 | Read the errors, not only the score | Loan default, attrition | Separated models with near-equal accuracy |
+| Borrow features when data is scarce | Brain scans | Gave me VGG16 as a rival to test against |
 | Start small, add only what helps | Hospital stay, house numbers | A 4 MB model beat one 14 times its size |
 
 The libraries will change. The order of questions won't: what is in the data, what would fool me, what does each mistake cost, and is the simple version already good enough?
 
 ## 2026 state: where I would start today
 
-The habits above hold up, but some of the models don't. VGG16 is from 2014 and BERT from 2018. This is what I would reach for at the end of December 2026, with one sentence each on what the improvement is based on. I haven't run these on the malaria data yet. Dates, sizes and licences come from each project's own pages, and ⚠ marks a licence to read before you build on it.
+The habits above hold up, but some of the models don't. VGG16 is from 2014 and BERT from 2018. This is what I would reach for at the end of December 2026, with one sentence each on what the improvement is based on. I haven't trained any of them on my own data yet. Dates, sizes and licences come from each project's own pages, and ⚠ marks a licence to read before you build on it.
 
 <LabNow groups={[
   { job: 'Image models and custom CNNs', was: 'VGG16, small Keras CNNs', items: [
@@ -393,6 +530,12 @@ The habits above hold up, but some of the models don't. VGG16 is from 2014 and B
     { name: 'TiRex-2', href: 'https://huggingface.co/NX-AI/TiRex-2', when: 'mid 2026', size: '38.4M params', licence: 'Apache 2.0', how: 'It keeps a running memory instead of rereading the whole history, which is the old RNN idea with modern training.', use: 'streaming sensor data, the niche where recurrent models still make sense.' },
     { name: 'microWakeWord', href: 'https://github.com/OHF-Voice/micro-wake-word', when: 'active 2026', licence: 'Apache 2.0', how: 'It turns sound into 40 features every 10 ms, much like the spoken-digit lab, and runs a tiny streaming convolutional network on them.', use: 'custom wake words on low-power chips. It does a job small RNNs used to do.' },
   ]},
+  { job: 'Speech, from your own recordings', was: 'MFCCs and a dense network', items: [
+    { name: 'VoxCPM2', href: 'https://github.com/OpenBMB/VoxCPM', when: 'Apr 2026', size: '2B params', licence: 'Apache 2.0', how: 'It generates continuous speech features directly with a diffusion model, instead of first chopping sound into a fixed set of tokens.', use: 'fine-tuning a voice. Its authors say 5–10 minutes of audio is enough to adapt it, using LoRA. Qwen3-TTS 0.6B is a smaller alternative.' },
+    { name: 'Matcha-TTS', href: 'https://arxiv.org/abs/2309.03199', when: 'paper, 2024', licence: 'MIT', how: 'It learns by flow matching to turn text into a mel spectrogram, and works out the timing of each sound without needing it labelled.', use: 'training speech generation from scratch. The code has a guide for your own dataset, and a separate vocoder makes the sound.' },
+    { name: 'wav2vec2-base', href: 'https://huggingface.co/docs/transformers/tasks/audio_classification', when: '2020, still the documented recipe', licence: 'Apache 2.0', how: 'It learned the structure of speech from unlabelled recordings, so a small new output layer can sort clips into your own classes.', use: 'recognising words or sounds by fine-tuning: the digit lab, redone.' },
+    { name: 'BC-ResNet', href: 'https://arxiv.org/abs/2106.04140', when: 'paper, 2021', licence: 'open source, no patent grant', warn: true, how: 'It scans a spectrogram mostly along time with cheap 1D filters, and adds just enough 2D convolution to see pitch.', use: 'training a small word recogniser from scratch, on full spectrograms instead of averages.' },
+  ]},
   { job: 'Regression on tables', was: 'linear regression, random forest, XGBoost', items: [
     { name: 'XGBoost', href: 'https://xgboost.readthedocs.io/en/latest/changes/v3.5.0.html', when: 'v3.5.0, Dec 2026', licence: 'Apache 2.0', how: 'It adds small trees one after another, each correcting the errors left by the ones before.', use: 'large tables and production. Fit a linear regression first, so you know what the extra complexity buys.' },
     { name: 'TabICLv2', href: 'https://github.com/soda-inria/tabicl', when: 'Feb 2026', licence: 'BSD 3-Clause', how: 'It is a transformer pretrained on synthetic tables that reads your training rows as context and predicts in one pass, with no tuning.', use: 'tables up to about 100,000 rows. Its authors report beating tuned boosted trees on about 80% of a public benchmark. TabPFN-3.5 is the best-known rival, but its weights are non-commercial.' },
@@ -402,5 +545,7 @@ The habits above hold up, but some of the models don't. VGG16 is from 2014 and B
     { name: 'nanochat', href: 'https://github.com/karpathy/nanochat', when: 'active 2026', licence: 'MIT', how: 'It is a small GPT that learns to predict the next token, with every stage from tokenizer to chat in one readable codebase.', use: 'learning how text generation works end to end. Autoencoders still fit compression and anomaly detection, and GANs fit fast one-step generation.' },
   ]},
 ]} />
+
+**If you have your own recordings,** the amount decides the route. With minutes of one voice, fine-tune VoxCPM2. Training a voice from scratch takes hours: the guide for [Piper](https://github.com/OHF-Voice/piper1-gpl), another open speech system, suggests 15–30. A model that only says the ten digits might need far less, but that would be an experiment, because I found no published recipe for it. Whichever you choose, keep some speakers or sessions out of training for testing, and only train on voices whose owners agreed to it.
 
 For the malaria model, the next experiment is clear: freeze ConvNeXt-Tiny or DINOv3, train a small classifier on top, and compare it with my 4 MB CNN **on slides from another lab**. That last part matters most. An [August 2026 audit of 15 pretrained models](https://arxiv.org/abs/2608.25148) on white blood cells found near-perfect scores on familiar data, then drops of 34–72% on data from elsewhere. Better base models don't remove the need for an honest test set.
